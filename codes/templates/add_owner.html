@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>登记新业主</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style> body { padding: 40px; background-color: #f8f9fa; } </style>
+</head>
+<body>
+    <div class="container" style="max-width: 600px;">
+        <h3 class="mb-4">📝 登记新业主</h3>
+        <form method="POST" action="/add_owner" class="card p-4 shadow-sm">
+            <div class="mb-3">
+                <label class="form-label">姓名</label>
+                <input type="text" name="owner_name" class="form-control" required>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">电话</label>
+                <input type="text" name="phone" class="form-control" required>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">性别</label>
+                <select name="gender" class="form-select">
+                    <option value="男">男</option>
+                    <option value="女">女</option>
+                </select>
+            </div>
+            <button type="submit" class="btn btn-success mt-2">提交保存</button>
+            <a href="/" class="btn btn-secondary mt-2">取消返回</a>
+        </form>
+    </div>
+</body>
+</html>
