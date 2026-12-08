@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>业主个人中心</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --brand-blue: #0d6efd;
+            --page-bg: #f4f6f9;
+            --text-muted: #6c757d;
+        }
+        body {
+            min-height: 100vh;
+            padding: 28px 18px;
+            background: var(--page-bg);
+            color: #253041;
+        }
+        .dashboard {
+            max-width: 1240px;
+        }
+        .hero-banner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 24px;
+            margin-bottom: 28px;
+            padding: 30px;
+            border-radius: 18px;
+            background: linear-gradient(135deg, #0d6efd, #0dcaf0);
+            box-shadow: 0 10px 26px rgba(13, 110, 253, 0.22);
+            color: white;
+        }
+        .hero-kicker {
+            margin-bottom: 6px;
+            font-size: 0.84rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            opacity: 0.82;
+        }
+        .hero-banner h1 {
+            margin-bottom: 6px;
+            font-size: clamp(1.7rem, 3vw, 2.25rem);
+            font-weight: 700;
+        }
+        .card {
+            border: 0;
+            border-radius: 14px;
+            box-shadow: 0 4px 18px rgba(31, 45, 61, 0.07);
+        }
+        .card-title {
+            font-size: 1.05rem;
+            font-weight: 700;
+        }
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 10px 0;
+            border-bottom: 1px solid #edf0f3;
+        }
+        .info-row:last-child {
+            border-bottom: 0;
+        }
+        .info-row span {
+            color: var(--text-muted);
+        }
+        .room-card {
+            padding: 14px;
+            border: 1px solid #e9edf2;
+            border-radius: 12px;
+            background: #fbfcfe;
+        }
+        .room-card + .room-card {
+            margin-top: 10px;
+        }
+        .room-meta {
+            margin-top: 7px;
+            color: var(--text-muted);
+            font-size: 0.88rem;
+        }
+        .nav-tabs {
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            border-bottom-color: #e9edf2;
+        }
+        .nav-tabs .nav-link {
+            padding: 0.8rem 1rem;
+            border: 0;
+            border-bottom: 3px solid transparent;
+            color: #495057;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+        .nav-tabs .nav-link:hover {
+            color: var(--brand-blue);
+        }
+        .nav-tabs .nav-link.active {
+            border-bottom-color: var(--brand-blue);
+            background: transparent;
+            color: var(--brand-blue);
+        }
+        .tab-content {
+            padding-top: 6px;
+        }
+        .notice-item {
+            padding: 18px 0;
+            border-bottom: 1px solid #edf0f3;
+        }
+        .notice-item:first-child {
+            padding-top: 6px;
+        }
+        .notice-item:last-child {
+            padding-bottom: 4px;
+            border-bottom: 0;
+        }
+        .notice-content {
+            margin: 7px 0 0;
+            line-height: 1.8;
+            white-space: pre-line;
+        }
+        .table {
+            min-width: 720px;
+            margin-bottom: 0;
+        }
+        .table > :not(caption) > * > * {
+            padding: 0.8rem 0.65rem;
+            vertical-align: middle;
+        }
+        .empty-state {
+            padding: 46px 20px;
+            border: 1px dashed #d9dee5;
+            border-radius: 12px;
+            background: #fbfcfe;
+            color: var(--text-muted);
+            text-align: center;
+        }
+        .empty-icon {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 1.8rem;
+        }
+        @media (max-width: 767.98px) {
+            body {
+                padding: 16px 10px;
+            }
+            .hero-banner {
+                align-items: flex-start;
+                flex-direction: column;
+                padding: 24px;
+            }
+        }
+    </style>
+</head>
+<body>
+    {% macro status_badge(status) -%}
+        {% if status in ['已完成', '已缴费', '已交', '已支付'] %}
+            <span class="badge rounded-pill text-bg-success">{{ status }}</span>
+        {% elif status in ['处理中', '维修中'] %}
+            <span class="badge rounded-pill text-bg-primary">{{ status }}</span>
+        {% elif status in ['待处理', '未交', '待缴费'] %}
+            <span class="badge rounded-pill text-bg-warning text-dark">{{ status }}</span>
+        {% elif status in ['已取消', '逾期'] %}
+            <span class="badge rounded-pill text-bg-danger">{{ status }}</span>
+        {% else %}
+            <span class="badge rounded-pill text-bg-secondary">{{ status or '未知' }}</span>
+        {% endif %}
+    {%- endmacro %}
+
+    <div class="container dashboard">
+        <header class="hero-banner">
+            <div>
+                <div class="hero-kicker">广东工业大学物业管理</div>
+                <h1>业主个人中心</h1>
+                <p class="mb-0 fs-5">
+                    欢迎您，{{ owner.owner_name }}（账号：{{ current_user }}）
+                </p>
+            </div>
+            <a href="{{ url_for('logout') }}" class="btn btn-light text-danger fw-bold px-4">退出登录</a>
+        </header>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }}">{{ message }}</div>
+            {% endfor %}
+        {% endwith %}
+
+        <div class="row g-4">
+            <aside class="col-lg-4">
+                <section class="card p-3 mb-4">
+                    <h2 class="card-title pb-2 mb-1 border-bottom">👤 我的信息</h2>
+                    <div class="info-row">
+                        <span>姓名</span>
+                        <strong>{{ owner.owner_name }}</strong>
+                    </div>
+                    <div class="info-row">
+                        <span>电话</span>
+                        <strong>{{ owner.phone }}</strong>
+                    </div>
+                    <div class="info-row">
+                        <span>性别</span>
+                        <strong>{{ owner.gender or '未登记' }}</strong>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center gap-2 mt-3">
+                        <p class="text-muted small mb-0">资料有误时可自行修改</p>
+                        <a href="{{ url_for('owner_edit_profile') }}"
+                           class="btn btn-sm btn-outline-primary text-nowrap">编辑资料</a>
+                    </div>
+                </section>
+
+                <section class="card p-3">
+                    <h2 class="card-title pb-2 mb-3 border-bottom">🏠 我的房产</h2>
+                    {% for room in rooms %}
+                        <div class="room-card">
+                            <div class="d-flex justify-content-between align-items-start gap-2">
+                                <div>
+                                    <div class="fw-bold">{{ room.room_id }}</div>
+                                    <div class="room-meta">{{ room.building_no }}</div>
+                                </div>
+                                <span class="badge text-bg-secondary">{{ room.area }} ㎡</span>
+                            </div>
+                            <div class="room-meta">
+                                {% if room.parking_id %}
+                                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                        <span>🅿️ {{ room.parking_id }} · {{ room.car_plate or '未登记车牌' }}</span>
+                                        <a href="{{ url_for('owner_unbind_parking', parking_id=room.parking_id) }}"
+                                           class="btn btn-sm btn-outline-danger"
+                                           onclick="return confirm('确认解绑该车位吗？管理员将收到通知。')">
+                                            解绑车位
+                                        </a>
+                                    </div>
+                                {% else %}
+                                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                        <span>未绑定固定车位</span>
+                                        <a href="{{ url_for('owner_bind_parking') }}"
+                                           class="btn btn-sm btn-outline-primary">申请绑定车位</a>
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    {% else %}
+                        <div class="alert alert-light border">
+                            <p class="mb-3">当前账号尚未关联房产。</p>
+                            <a href="{{ url_for('owner_request_room') }}"
+                               class="btn btn-sm btn-primary">申请绑定房产</a>
+                        </div>
+                    {% endfor %}
+                </section>
+            </aside>
+
+            <section class="col-lg-8">
+                <div class="card h-100 p-3">
+                    <div class="d-flex justify-content-between align-items-center gap-3 mb-3">
+                        <h2 class="card-title mb-0">社区信息</h2>
+                        <small class="text-muted">内容来自物业管理数据库</small>
+                    </div>
+
+                    <ul class="nav nav-tabs mb-3" id="ownerTab" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="notice-tab" type="button" role="tab"
+                                    data-bs-toggle="tab" data-bs-target="#notice"
+                                    aria-controls="notice" aria-selected="true">
+                                🔔 通知公告 <span class="badge rounded-pill text-bg-light">{{ notices|length }}</span>
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="repair-tab" type="button" role="tab"
+                                    data-bs-toggle="tab" data-bs-target="#repair"
+                                    aria-controls="repair" aria-selected="false">
+                                🔧 我的报修 <span class="badge rounded-pill text-bg-light">{{ repairs|length }}</span>
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="visitor-tab" type="button" role="tab"
+                                    data-bs-toggle="tab" data-bs-target="#visitor"
+                                    aria-controls="visitor" aria-selected="false">
+                                🚶 访客记录 <span class="badge rounded-pill text-bg-light">{{ visitors|length }}</span>
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="bill-tab" type="button" role="tab"
+                                    data-bs-toggle="tab" data-bs-target="#bill"
+                                    aria-controls="bill" aria-selected="false">
+                                💰 我的账单 <span class="badge rounded-pill text-bg-light">{{ bills|length }}</span>
+                            </button>
+                        </li>
+                    </ul>
+
+                    <div class="tab-content" id="ownerTabContent">
+                        <div class="tab-pane fade show active" id="notice" role="tabpanel" aria-labelledby="notice-tab">
+                            {% for notice in notices %}
+                                <article class="notice-item">
+                                    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                                        <h3 class="h6 fw-bold mb-0">{{ notice.title }}</h3>
+                                        <time class="text-muted small">
+                                            {{ notice.create_time.strftime('%Y-%m-%d %H:%M') if notice.create_time else '' }}
+                                        </time>
+                                    </div>
+                                    <p class="notice-content mb-0">{{ notice.content }}</p>
+                                </article>
+                            {% else %}
+                                <div class="empty-state">
+                                    <span class="empty-icon">🔔</span>
+                                    暂无通知公告
+                                </div>
+                            {% endfor %}
+                        </div>
+
+                        <div class="tab-pane fade" id="repair" role="tabpanel" aria-labelledby="repair-tab">
+                            <div class="d-flex justify-content-end mb-3">
+                                <a href="{{ url_for('owner_add_repair') }}" class="btn btn-primary">
+                                    + 我要报修
+                                </a>
+                            </div>
+                            {% if repairs %}
+                                <div class="table-responsive">
+                                    <table class="table table-hover align-middle">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th style="white-space: nowrap;">报修单号</th>
+                                                <th style="white-space: nowrap;">房屋</th>
+                                                <th style="white-space: nowrap;">报修内容</th>
+                                                <th style="white-space: nowrap;">维修结果</th>
+                                                <th style="white-space: nowrap;">状态</th>
+                                                <th style="white-space: nowrap;">提交时间</th>
+                                                <th style="white-space: nowrap;">维修人员</th>
+                                                <th style="white-space: nowrap;">业主</th>
+                                                <th style="white-space: nowrap;">操作</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {% for repair in repairs %}
+                                                <tr>
+                                                    <td class="fw-semibold" style="white-space: nowrap;">{{ repair.order_id }}</td>
+                                                    <td style="white-space: nowrap;">{{ repair.room_id }}</td>
+                                                    <td style="white-space: nowrap;">{{ repair.description }}</td>
+                                                    <td style="white-space: nowrap;">{{ repair.repair_result }}</td>
+                                                    <td style="white-space: nowrap;">{{ status_badge(repair.status) }}</td>
+                                                    <td class="text-muted small" style="white-space: nowrap;">
+                                                        {{ repair.create_time.strftime('%Y-%m-%d %H:%M') if repair.create_time else '' }}
+                                                    </td>
+                                                    <td style="white-space: nowrap;">
+                                                        {% if repair.worker_name is none %}
+                                                            <span class="text-muted">未派单</span>
+                                                        {% else %}
+                                                            {{ repair.worker_name }}
+                                                        {% endif %}
+                                                    </td>
+                                                    <td style="white-space: nowrap;">{{ repair.owner_name }}</td>
+                                                    <td style="white-space: nowrap;">
+                                                        {% if repair.status in ['待处理', '处理中'] %}
+                                                            <button type="button"
+                                                                    class="btn btn-sm btn-outline-warning"
+                                                                    onclick="alert('已通知物业加急！')">催单</button>
+                                                        {% endif %}
+                                                    </td>
+                                                </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            {% else %}
+                                <div class="empty-state">
+                                    <span class="empty-icon">🔧</span>
+                                    暂无报修记录
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="tab-pane fade" id="visitor" role="tabpanel" aria-labelledby="visitor-tab">
+                            <div class="d-flex justify-content-end mb-3">
+                                <a href="{{ url_for('owner_add_visitor') }}" class="btn btn-primary">
+                                    + 登记访客
+                                </a>
+                            </div>
+                            {% if visitors %}
+                                <div class="table-responsive">
+                                    <table class="table table-hover align-middle">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th style="white-space: nowrap;">登记编号</th>
+                                                <th style="white-space: nowrap;">访客姓名</th>
+                                                <th style="white-space: nowrap;">拜访房屋</th>
+                                                <th style="white-space: nowrap;">来访时间</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {% for visitor in visitors %}
+                                                <tr>
+                                                    <td class="fw-semibold" style="white-space: nowrap;">{{ visitor.visitor_id }}</td>
+                                                    <td style="white-space: nowrap;">{{ visitor.visitor_name }}</td>
+                                                    <td style="white-space: nowrap;">{{ visitor.room_id }}</td>
+                                                    <td class="text-muted" style="white-space: nowrap;">
+                                                        {{ visitor.visit_time.strftime('%Y-%m-%d %H:%M') if visitor.visit_time else '' }}
+                                                    </td>
+                                                </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            {% else %}
+                                <div class="empty-state">
+                                    <span class="empty-icon">🚶</span>
+                                    暂无访客记录
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="tab-pane fade" id="bill" role="tabpanel" aria-labelledby="bill-tab">
+                            {% if bills %}
+                                <div class="table-responsive">
+                                    <table class="table table-hover align-middle">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th style="white-space: nowrap;">账单号</th>
+                                                <th style="white-space: nowrap;">房屋</th>
+                                                <th style="white-space: nowrap;">账单月份</th>
+                                                <th style="white-space: nowrap;">金额</th>
+                                                <th style="white-space: nowrap;">缴费状态</th>
+                                                <th style="white-space: nowrap;">操作</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {% for bill in bills %}
+                                                <tr>
+                                                    <td class="fw-semibold" style="white-space: nowrap;">{{ bill.bill_id }}</td>
+                                                    <td style="white-space: nowrap;">{{ bill.room_id }}</td>
+                                                    <td style="white-space: nowrap;">{{ bill.bill_month }}</td>
+                                                    <td class="fw-bold text-danger" style="white-space: nowrap;">¥{{ '%.2f'|format(bill.amount) }}</td>
+                                                    <td style="white-space: nowrap;">{{ status_badge(bill.status) }}</td>
+                                                    <td style="white-space: nowrap;">
+                                                        {% if bill.status == '未交' %}
+                                                            <a href="{{ url_for('owner_pay_bill', bill_id=bill.bill_id) }}"
+                                                               class="btn btn-sm btn-success"
+                                                               onclick="return confirm('确认缴纳该笔账单吗？')">立即缴费</a>
+                                                        {% endif %}
+                                                    </td>
+                                                </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            {% else %}
+                                <div class="empty-state">
+                                    <span class="empty-icon">💰</span>
+                                    暂无账单记录
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

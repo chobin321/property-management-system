@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>申请绑定车位 - 业主个人中心</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            min-height: 100vh;
+            padding: 28px 18px;
+            background: #f4f6f9;
+            color: #253041;
+        }
+        .action-card {
+            max-width: 720px;
+            margin: 0 auto;
+            border: 0;
+            border-radius: 16px;
+            box-shadow: 0 8px 28px rgba(31, 45, 61, 0.09);
+            overflow: hidden;
+        }
+        .action-header {
+            padding: 26px 30px;
+            background: linear-gradient(135deg, #6f42c1, #0d6efd);
+            color: white;
+        }
+        .action-body {
+            padding: 30px;
+        }
+        .form-label {
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <main class="card action-card">
+        <header class="action-header d-flex flex-wrap justify-content-between align-items-start gap-3">
+            <div>
+                <h1 class="h3 mb-1">🅿️ 申请绑定车位</h1>
+                <p class="mb-0 opacity-75">提交后将进入管理员审核流程</p>
+            </div>
+            <a href="{{ url_for('owner_dashboard') }}" class="btn btn-light btn-sm">返回个人中心</a>
+        </header>
+
+        <div class="action-body">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endwith %}
+
+            <div class="alert alert-light border small">
+                请选择当前业主名下的房屋和空闲车位，并填写车牌号。车位状态由物业管理员审核确认。
+            </div>
+
+            {% if not rooms %}
+                <div class="alert alert-warning">当前账号尚未关联房屋，暂时不能申请绑定车位。</div>
+            {% endif %}
+            {% if not available_parkings %}
+                <div class="alert alert-warning">暂无可选车位</div>
+            {% endif %}
+
+            <form method="POST" action="{{ url_for('owner_bind_parking') }}">
+                {% set selected_room = form.get('room_id') if form else '' %}
+                {% set selected_parking = form.get('parking_id') if form else '' %}
+                <div class="mb-3">
+                    <label for="room_id" class="form-label">绑定房屋</label>
+                    <select class="form-select" id="room_id" name="room_id" required
+                            {% if not rooms %}disabled{% endif %}>
+                        <option value="">请选择名下房屋</option>
+                        {% for room in rooms %}
+                            <option value="{{ room.room_id }}"
+                                    {% if selected_room == room.room_id %}selected{% endif %}>
+                                {{ room.room_id }}{% if room.building_no %} · {{ room.building_no }}{% endif %}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <label for="parking_id" class="form-label">空闲车位</label>
+                        <select class="form-select" id="parking_id" name="parking_id" required
+                                {% if not available_parkings %}disabled{% endif %}>
+                            <option value="">
+                                {% if available_parkings %}请选择空闲车位{% else %}暂无可选车位{% endif %}
+                            </option>
+                            {% for park in available_parkings %}
+                                <option value="{{ park.parking_id }}"
+                                        {% if selected_parking == park.parking_id %}selected{% endif %}>
+                                    {{ park.parking_id }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="car_plate" class="form-label">车牌号</label>
+                        <input type="text" class="form-control" id="car_plate" name="car_plate"
+                               maxlength="20" required
+                               value="{{ form.get('car_plate', '') if form else '' }}">
+                    </div>
+                </div>
+
+                <div class="d-flex flex-wrap justify-content-end gap-2">
+                    <a href="{{ url_for('owner_dashboard') }}" class="btn btn-outline-secondary">取消</a>
+                    <button type="submit" class="btn btn-primary px-4"
+                            {% if not rooms or not available_parkings %}disabled{% endif %}>提交申请</button>
+                </div>
+            </form>
+        </div>
+    </main>
+</body>
+</html>

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>编辑业主信息</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style> body { padding: 40px; background-color: #f8f9fa; } </style>
+</head>
+<body>
+    <div class="container" style="max-width: 600px;">
+        <h3 class="mb-4">✏️ 编辑业主信息</h3>
+        <form method="POST" action="{{ url_for('edit_owner', owner_id=owner.owner_id) }}" class="card p-4 shadow-sm">
+            <div class="mb-3">
+                <label class="form-label">业主编号（不可修改）</label>
+                <input type="text" class="form-control" value="{{ owner.owner_id }}" disabled>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">姓名</label>
+                <input type="text" name="owner_name" class="form-control" value="{{ owner.owner_name }}" required>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">电话</label>
+                <input type="text" name="phone" class="form-control" value="{{ owner.phone }}" required>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">性别</label>
+                <select name="gender" class="form-select">
+                    <option value="男" {% if owner.gender == '男' %}selected{% endif %}>男</option>
+                    <option value="女" {% if owner.gender == '女' %}selected{% endif %}>女</option>
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary mt-2">保存修改</button>
+            <a href="/" class="btn btn-secondary mt-2">取消返回</a>
+        </form>
+    </div>
+</body>
+</html>
